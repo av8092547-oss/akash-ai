@@ -73,18 +73,28 @@ $('saveMemory').onclick=()=>{let title=$('memTitle').value.trim(),body=$('memBod
 $('memSearch').oninput=renderMem;
 function addMsg(text,who){let d=document.createElement('div');d.className='msg '+who;d.textContent=text;$('chatbox').appendChild(d);$('chatbox').scrollTop=$('chatbox').scrollHeight}
 function answer(q){
- let nq=norm(q), ts=tokens(q);
- if(!nq)return 'कृपया सवाल लिखें या बोलें।';
- // Match exact common questions in Hindi and English against saved memory.
- let scored=memories.map(m=>{let title=norm(m.title),body=norm(m.body),all=title+' '+body;let score=0;
- ts.forEach(t=>{if(title.includes(t))score+=4;else if(body.includes(t))score+=2});
- if(nq.includes('name')||nq.includes('naam')||nq.includes('नाम')){if(/name|naam|नाम/.test(title+' '+body))score+=8}
- if(nq.includes('age')||nq.includes('umar')||nq.includes('उम्र')){if(/age|umar|उम्र/.test(title+' '+body))score+=8}
- if(nq.includes('address')||nq.includes('pata')||nq.includes('पता')){if(/address|pata|पता/.test(title+' '+body))score+=8}
- return {m,score}}).sort((a,b)=>b.score-a.score);
- if(scored[0]&&scored[0].score>0)return 'आपकी सेव की हुई Memory में मिला:\n'+scored[0].m.title+': '+scored[0].m.body;
- if(/hello|hi|namaste|नमस्ते|हेलो/.test(nq))return 'नमस्ते! मैं Akash AI हूँ। आप अपनी यादों में जानकारी सेव करके मुझसे उसके बारे में पूछ सकते हैं।';
- return 'मुझे आपकी सेव की हुई यादों में इसका जवाब नहीं मिला। कृपया इसे “मेरी यादें” में सेव करें, फिर हिंदी या English में पूछें।';
+ const nq=norm(q);
+ const nameQuestion=/name|naam|नाम|mera naam|my name|who am i|कौन हूँ/.test(nq);
+
+ if(nameQuestion){
+   const m=memories.find(x=>
+     /नाम|name|naam/i.test(norm(x.title+' '+x.body))
+   );
+   if(m)return 'आपका नाम है: '+m.body;
+ }
+
+ const words=tokens(q);
+ const found=memories.map(m=>({
+   m,
+   score:words.reduce((s,w)=>{
+     return s+(norm(m.title+' '+m.body).includes(w)?2:0);
+   },0)
+ })).sort((a,b)=>b.score-a.score);
+
+ if(found.length && found[0].score>0)
+   return 'आपकी Memory में मिला: '+found[0].m.title+': '+found[0].m.body;
+
+ return 'मुझे यह जानकारी Memory में नहीं मिली। कृपया इसे सेव करें।';
 }
 function say(text){lastReply=text;if('speechSynthesis'in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang=/[\u0900-\u097F]/.test(text)?'hi-IN':'en-IN';speechSynthesis.speak(u)}}
 function ask(){let q=$('question').value.trim();if(!q)return;addMsg('आप: '+q,'user');lastReply=answer(q);addMsg('Akash AI: '+lastReply,'bot');$('question').value='';say(lastReply)}
