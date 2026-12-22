@@ -74,28 +74,27 @@ $('memSearch').oninput=renderMem;
 function addMsg(text,who){let d=document.createElement('div');d.className='msg '+who;d.textContent=text;$('chatbox').appendChild(d);$('chatbox').scrollTop=$('chatbox').scrollHeight}
 function answer(q){
   const nq=norm(q);
-  if(!nq) return 'कृपया सवाल लिखें या बोलें।';
 
-  const nameQuestion=/name|naam|नाम|mera naam|my name|who am i|कौन हूँ|कौन हूं/.test(nq);
+  if(nq.includes('नाम') || nq.includes('name') || nq.includes('naam')){
+    const m=memories.find(x=>{
+      const data=norm(x.title+' '+x.body);
+      return data.includes('नाम') ||
+             data.includes('name') ||
+             data.includes('naam');
+    });
 
-  if(nameQuestion){
-    const m=memories.find(x=>
-      /मेरा नाम|my name|name|naam/i.test(norm(x.title+' '+x.body))
-    );
     if(m) return 'आपका नाम है: '+m.body;
   }
 
-  const words=tokens(q);
-  const found=memories.map(m=>({
-    m,
-    score:words.reduce((s,w)=>
-      s+(norm(m.title+' '+m.body).includes(w)?2:0),0)
-  })).sort((a,b)=>b.score-a.score);
+  const found=memories.find(x=>
+    tokens(q).some(w=>
+      norm(x.title+' '+x.body).includes(w)
+    )
+  );
 
-  if(found.length && found[0].score>0)
-    return 'आपकी Memory में मिला: '+found[0].m.title+': '+found[0].m.body;
+  if(found) return 'आपकी Memory में मिला: '+found.title+': '+found.body;
 
-  return 'मुझे यह जानकारी Memory में नहीं मिली। कृपया इसे सेव करें।';
+  return 'मुझे यह जानकारी Memory में नहीं मिली।';
 }
 function say(text){lastReply=text;if('speechSynthesis'in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang=/[\u0900-\u097F]/.test(text)?'hi-IN':'en-IN';speechSynthesis.speak(u)}}
 function ask(){let q=$('question').value.trim();if(!q)return;addMsg('आप: '+q,'user');lastReply=answer(q);addMsg('Akash AI: '+lastReply,'bot');$('question').value='';say(lastReply)}
