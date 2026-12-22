@@ -73,28 +73,29 @@ $('saveMemory').onclick=()=>{let title=$('memTitle').value.trim(),body=$('memBod
 $('memSearch').oninput=renderMem;
 function addMsg(text,who){let d=document.createElement('div');d.className='msg '+who;d.textContent=text;$('chatbox').appendChild(d);$('chatbox').scrollTop=$('chatbox').scrollHeight}
 function answer(q){
- const nq=norm(q);
- const nameQuestion=/name|naam|नाम|mera naam|my name|who am i|कौन हूँ/.test(nq);
+  const nq=norm(q);
+  if(!nq) return 'कृपया सवाल लिखें या बोलें।';
 
- if(nameQuestion){
-   const m=memories.find(x=>
-     /नाम|name|naam/i.test(norm(x.title+' '+x.body))
-   );
-   if(m)return 'आपका नाम है: '+m.body;
- }
+  const nameQuestion=/name|naam|नाम|mera naam|my name|who am i|कौन हूँ|कौन हूं/.test(nq);
 
- const words=tokens(q);
- const found=memories.map(m=>({
-   m,
-   score:words.reduce((s,w)=>{
-     return s+(norm(m.title+' '+m.body).includes(w)?2:0);
-   },0)
- })).sort((a,b)=>b.score-a.score);
+  if(nameQuestion){
+    const m=memories.find(x=>
+      /मेरा नाम|my name|name|naam/i.test(norm(x.title+' '+x.body))
+    );
+    if(m) return 'आपका नाम है: '+m.body;
+  }
 
- if(found.length && found[0].score>0)
-   return 'आपकी Memory में मिला: '+found[0].m.title+': '+found[0].m.body;
+  const words=tokens(q);
+  const found=memories.map(m=>({
+    m,
+    score:words.reduce((s,w)=>
+      s+(norm(m.title+' '+m.body).includes(w)?2:0),0)
+  })).sort((a,b)=>b.score-a.score);
 
- return 'मुझे यह जानकारी Memory में नहीं मिली। कृपया इसे सेव करें।';
+  if(found.length && found[0].score>0)
+    return 'आपकी Memory में मिला: '+found[0].m.title+': '+found[0].m.body;
+
+  return 'मुझे यह जानकारी Memory में नहीं मिली। कृपया इसे सेव करें।';
 }
 function say(text){lastReply=text;if('speechSynthesis'in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang=/[\u0900-\u097F]/.test(text)?'hi-IN':'en-IN';speechSynthesis.speak(u)}}
 function ask(){let q=$('question').value.trim();if(!q)return;addMsg('आप: '+q,'user');lastReply=answer(q);addMsg('Akash AI: '+lastReply,'bot');$('question').value='';say(lastReply)}
