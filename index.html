@@ -95,6 +95,21 @@ function answer(q){
     if(m) return 'आपका नाम है: '+m.body;
   }
 
+const words=tokens(q);
+
+const found=memories.map(m=>({
+  m,
+  score:words.reduce((s,w)=>
+    s+(norm((m.title||'')+' '+(m.body||'')).includes(w)?2:0),0)
+})).sort((a,b)=>b.score-a.score);
+
+if(found.length && found[0].score>0){
+  return 'आपकी Memory में मिला: '+found[0].m.title+': '+found[0].m.body;
+}
+
+return 'मुझे यह जानकारी Memory में नहीं मिली।';
+}
+
   const words=tokens(q);
   const found=memories.map(m=>({
     m,
