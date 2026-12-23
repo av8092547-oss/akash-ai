@@ -138,7 +138,33 @@ function say(text){lastReply=text;if('speechSynthesis'in window){speechSynthesis
 function ask(){let q=$('question').value.trim();if(!q)return;addMsg('आप: '+q,'user');lastReply=answer(q);addMsg('Akash AI: '+lastReply,'bot');$('question').value='';say(lastReply)}
 $('ask').onclick=ask;$('question').addEventListener('keydown',e=>{if(e.key==='Enter')ask()});
 $('speak').onclick=()=>{if(lastReply)say(lastReply);else alert('पहले सवाल पूछें।')};
-$('listen').onclick=()=>{let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('voiceStatus').textContent='इस ब्राउज़र में voice typing उपलब्ध नहीं है।';return}let r=new SR();r.lang='hi-IN';r.onresult=e=>{$('question').value=e.results[0][0].transcript;ask()};r.onerror=()=>{$('voiceStatus').textContent='माइक अनुमति या नेटवर्क जाँचें।'};r.start();$('voiceStatus').textContent='सुन रहा हूँ… अब बोलें।'};
+
+$('listen').onclick=()=>{
+  let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
+    $('voiceStatus').textContent='इस ब्राउज़र में Voice सुविधा उपलब्ध नहीं है।';
+    return;
+  }
+  try{
+    let r=new SR();
+    r.lang='hi-IN';
+    r.continuous=false;
+    r.onstart=()=>{$('voiceStatus').textContent='सुन रहा हूँ... अब बोलें।';};
+    r.onresult=e=>{
+      $('question').value=e.results[0][0].transcript;
+      ask();
+    };
+    r.onerror=e=>{
+      $('voiceStatus').textContent='माइक की समस्या: '+e.error+'।';
+    };
+    r.onend=()=>{
+      $('voiceStatus').textContent='माइक बंद है। दोबारा बोलने के लिए दबाएँ।';
+    };
+    r.start();
+  }catch(e){
+    $('voiceStatus').textContent='माइक शुरू नहीं हुआ। दोबारा कोशिश करें।';
+  }
+};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('main section').forEach(s=>s.hidden=true);$(b.dataset.tab).hidden=false;document.querySelectorAll('[data-tab]').forEach(x=>x.className=x===b?'':'secondary')});
 function renderTasks(){$('taskList').innerHTML=tasks.map((t,i)=>`<div class="memory"><label><input type="checkbox" style="width:auto" ${t.done?'checked':''} onchange="toggleTask(${i},this.checked)"> ${esc(t.name)}</label><button class="danger" onclick="deleteTask(${i})">हटाएँ</button></div>`).join('')}
 window.toggleTask=(i,v)=>{tasks[i].done=v;saveAll();renderTasks()};window.deleteTask=i=>{tasks.splice(i,1);saveAll();renderTasks()};
