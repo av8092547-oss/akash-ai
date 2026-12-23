@@ -75,9 +75,18 @@ function addMsg(text,who){let d=document.createElement('div');d.className='msg '
 function answer(q){
   const nq=norm(q);
 
-  if(nq.includes('नाम') || nq.includes('name') || nq.includes('naam')){
+  // नाम पूछने के अलग-अलग तरीके
+  const nameQuestion =
+    nq.includes('नाम') ||
+    nq.includes('name') ||
+    nq.includes('naam') ||
+    nq.includes('who am i') ||
+    nq.includes('mera kya naam') ||
+    nq.includes('what is my');
+
+  if(nameQuestion){
     const m=memories.find(x=>{
-      const data=norm(x.title+' '+x.body);
+      const data=norm((x.title||'')+' '+(x.body||''));
       return data.includes('नाम') ||
              data.includes('name') ||
              data.includes('naam');
@@ -86,13 +95,16 @@ function answer(q){
     if(m) return 'आपका नाम है: '+m.body;
   }
 
-  const found=memories.find(x=>
-    tokens(q).some(w=>
-      norm(x.title+' '+x.body).includes(w)
-    )
-  );
+  const words=tokens(q);
+  const found=memories.map(m=>({
+    m,
+    score:words.reduce((s,w)=>
+      s+(norm((m.title||'')+' '+(m.body||'')).includes(w)?2:0),0)
+  })).sort((a,b)=>b.score-a.score);
 
-  if(found) return 'आपकी Memory में मिला: '+found.title+': '+found.body;
+  if(found.length && found[0].score>0){
+    return 'आपकी Memory में मिला: '+found[0].m.title+': '+found[0].m.body;
+  }
 
   return 'मुझे यह जानकारी Memory में नहीं मिली।';
 }
