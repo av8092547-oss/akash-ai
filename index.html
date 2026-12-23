@@ -75,6 +75,17 @@ function addMsg(text,who){let d=document.createElement('div');d.className='msg '
 function answer(q){
   const nq=norm(q);
 
+if(/याद रखो|याद रखना|याद कर लो|remember|save this/i.test(q)){
+  memories.unshift({
+    title:'Voice से सेव की गई याद',
+    body:q.replace(/याद रखो|याद रखना|याद कर लो|remember|save this/gi,'').trim(),
+    created:Date.now()
+  });
+  saveAll();
+  renderMem();
+  return 'ठीक है! आपकी बात Memory में सेव कर ली है।';
+}
+
   // नाम पूछने के अलग-अलग तरीके
   const nameQuestion =
     nq.includes('नाम') ||
